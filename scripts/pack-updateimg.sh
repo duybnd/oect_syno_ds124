@@ -448,7 +448,8 @@ install -D -m 0644 "$PATCHED_UINITRD" "$BOOT_ROOT/boot/uInitrd"
 install -D -m 0755 "$KERNEL_IMAGE" "$BOOT_ROOT/boot/Image"
 install -D -m 0644 "$KERNEL_DTB" "$BOOT_ROOT/boot/$DTB_NAME"
 if [ -n "${SYNO_BOOT_LOGO:-}" ]; then
-	install -D -m 0644 "$SYNO_BOOT_LOGO" "$BOOT_ROOT/logo.bmp"
+#	install -D -m 0644 "$SYNO_BOOT_LOGO" "$BOOT_ROOT/logo.bmp"
+    echo "Bypass adding logo"
 fi
 install_root_modules
 

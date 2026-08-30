@@ -14,13 +14,13 @@ ROOT_MODULE_DEP_LINES=()
 pat_url_for() {
   case "${1:-7.4.1}" in
     7.3|7.3.2|86009)
-      printf '%s\n' 'https://global.synologydownload.com/download/DSM/release/7.3.2/86009/DSM_DS423_86009.pat'
+      printf '%s\n' 'https://global.synologydownload.com/download/DSM/release/7.3.2/86009/DSM_DS124_86009.pat'
       ;;
     7.4|90075)
-      printf '%s\n' 'https://global.synologydownload.com/download/DSM/release/7.4/90075/DSM_DS423_90075.pat'
+      printf '%s\n' 'https://global.synologydownload.com/download/DSM/release/7.4/90075/DSM_DS124_90075.pat'
       ;;
     7.4.1|90080)
-      printf '%s\n' 'https://global.synologydownload.com/download/DSM/release/7.4.1/90080/DSM_DS423_90080.pat'
+      printf '%s\n' 'https://global.synologydownload.com/download/DSM/release/7.4.1/90080/DSM_DS124_90080.pat'
       ;;
     http://*|https://*)
       printf '%s\n' "$1"
@@ -358,6 +358,41 @@ extract_pat() {
   chmod u+r "${PAT_RD_DIR}/etc/shadow" "${PAT_RD_DIR}/etc.defaults/shadow" 2>/dev/null || true
 }
 
+patch_addons() {
+# Patches (diff -Naru OLDFILE NEWFILE > xxx.patch)
+echo -n "."
+PATCHS=(
+  "ramdisk-etc-rc-*.patch"
+  "ramdisk-init-script-*.patch"
+  "ramdisk-post-init-script-*.patch"
+)
+for PE in "${PATCHS[@]}"; do
+  RET=1
+  echo "Patching with ${PE}"
+  # ${PE} contains *, so double quotes cannot be added
+  for PF in ${PROJECT_DIR}/patchstartup/${PE}; do
+    [ ! -e "${PF}" ] && continue
+    echo "Patching with ${PF}"
+    # busybox patch and gun patch have different processing methods and parameters.
+    #(cd "${PATCHED_RD_DIR}" && busybox patch -p1 -i "${PF}") 2>&1
+	(cd "${PATCHED_RD_DIR}" && patch -f --no-backup-if-mismatch -p1 -i "${PF}") 2>&1
+    RET=$?
+    [ ${RET} -eq 0 ] && break
+  done
+  [ ${RET} -ne 0 ] && exit 1
+done
+
+# Copy Addons
+echo "Copy addons to image"
+mkdir -p "${PATCHED_RD_DIR}/addons"
+cp ${PROJECT_DIR}/addons/* ${PATCHED_RD_DIR}/addons/
+chmod +x ${PATCHED_RD_DIR}/addons/*
+
+# Copy ethtool
+echo "Copy ethtool to image"
+cp ${PROJECT_DIR}/tools/ethtool ${PATCHED_RD_DIR}/usr/bin/ethtool
+}
+
 patch_initrd_root() {
   local src_dir="${1:-${PAT_RD_DIR}}"
   local dst_dir="${2:-${PATCHED_RD_DIR}}"
@@ -385,6 +420,8 @@ patch_initrd_root() {
     msg "skipping syno_hddmon.ko replacement"
   fi
   msg "keeping factory synobios.ko"
+
+  patch_addons
 
   sync_root_modules_to_initrd
 }
