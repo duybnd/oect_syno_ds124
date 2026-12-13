@@ -41,6 +41,10 @@ Environment:
   PATCHED_UINITRD patched uInitrd path, defaults to ../build/boot-patched/uInitrd
   ROOT_MODULE_SRC initrd root module source dir, defaults to INITRD_ROOT/usr/lib/modules
   SYNO_MAC1       optional fixed DSM LAN1 MAC, 12 hex chars without ':'
+                    Used ONLY for Synology registration/license (written as the
+                    mac1= kernel bootarg -> synoinfo.conf mac1). The actual NIC
+                    keeps its real hardware MAC (U-Boot ethaddr env), matching
+                    the RR loader behaviour.
   SYNO_SN         optional fixed DSM serial number, max 31 chars, no whitespace
   SYNO_CUSTOM_SN  optional fixed DSM custom serial, defaults to SYNO_SN when set
   SYNO_FW_VERSION fixed DSM uboot version marker, defaults to M.115 for DS423 86009
@@ -479,6 +483,12 @@ case "$SOC" in
 		;;
 esac
 
+# SYNO_MAC1 is the fixed LAN1 MAC used ONLY for Synology registration/license.
+# It is passed as the mac1= kernel bootarg, which the Synology initrd writes
+# into synoinfo.conf (mac1). The real NIC hardware MAC lives in the U-Boot
+# ethaddr env (set by rockchip_set_ethaddr() from vendor storage / the PHY) and
+# is what the kernel NIC driver uses for actual networking. This matches the RR
+# loader behaviour: fixed MAC for registration, real MAC for the network.
 if [ -n "$SYNO_MAC1" ]; then
 	BOOTARGS+=(mac1="$SYNO_MAC1")
 fi
